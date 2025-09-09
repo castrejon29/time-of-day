@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dynamic Time-Based Background</title>
+  <style>
+    :root {
+      --text-color: #111;
+      --card-bg: rgba(255,255,255,0.85);
+      --card-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+    }
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transition: background-color 600ms ease;
+      color:var(--text-color);
+    }
+    .card{
+      background:var(--card-bg);
+      padding:28px;
+      width:min(720px, 92vw);
+      border-radius:12px;
+      box-shadow:var(--card-shadow);
+      text-align:left;
+    }
+    h1{ margin-top:0; margin-bottom:8px; font-size:1.6rem; }
+    p{ margin:6px 0; line-height:1.45; }
+    .meta { font-size:0.95rem; color:#333; margin-bottom:12px; }
+    .legend { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .swatch { display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.6); }
+    .dot { width:24px; height:18px; border-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,0.12); }
+    code.small { background:#f4f4f4; padding:2px 6px; border-radius:6px; font-size:0.9em; }
+    footer { font-size:0.85rem; color:#222; margin-top:14px; }
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-live="polite">
+    <h1 id="greeting">Welcome to my dynamic webpage!</h1>
+
+    <p class="meta">
+      <strong>Student:</strong> <span id="studentName"></span> •
+      <strong>ID:</strong> <span id="studentID"></span> <br>
+      <strong>Course:</strong> <span id="courseName"></span> •
+      <strong>Instructor:</strong> <span id="instructorName"></span> <br>
+      <strong>Major:</strong> <span id="majorName"></span> •
+      <strong>Date:</strong> <span id="date"></span>
+    </p>
+
+    <p id="explain">This page changes background color depending on the current time of day. Use the <code class="small">?hour=</code> query parameter to simulate a specific hour when testing (e.g., <code class="small">index.html?hour=15</code>).</p>
+
+    <div id="timeInfo" aria-hidden="false"></div>
+
+    <div class="legend">
+      <div class="swatch"><div class="dot" id="swMorning"></div><span>Morning (06:00–11:59)</span></div>
+      <div class="swatch"><div class="dot" id="swAfternoon"></div><span>Afternoon (12:00–17:59)</span></div>
+      <div class="swatch"><div class="dot" id="swEvening"></div><span>Evening (18:00–20:59)</span></div>
+      <div class="swatch"><div class="dot" id="swNight"></div><span>Night (21:00–05:59)</span></div>
+    </div>
+
+    <footer>
+      <div id="note">Background color is chosen to provide readable contrast for text. Colors are defined in the script below.</div>
+    </footer>
+  </div>
+
+  <script>
+  // ---------- Student details ----------
+  const STUDENT = {
+    fullName: "Pablo Castrejón",
+    studentID: "201099763",
+    course: "COP4813",
+    instructorName: "Dr Ahsan Abdullah",
+    major: "Computer Science",
+    date: "09/09/2025"
+  };
+
+  // ---------- Colors ----------
+  const COLOR_MORNING = "#FFF4C2";     // Morning (6–12)
+  const COLOR_AFTERNOON = "#D8F3FF";   // Afternoon (12–18)
+  const COLOR_EVENING = "#FFD9D1";     // Evening (18–21)
+  const COLOR_NIGHT = "#0B1437";       // Night (21–6)
+  const TEXT_NIGHT = "#F7F7FF";
+
+  // ---------- Utility: simulate hour with ?hour=XX ----------
+  function getSimHour() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const h = params.get("hour");
+      if (!h) return null;
+      const n = parseInt(h, 10);
+      if (Number.isNaN(n) || n < 0 || n > 23) return null;
+      return n;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // ---------- Main ----------
+  (function applyBackgroundByTime() {
+    // Fill student info
+    document.getElementById("studentName").textContent = STUDENT.fullName;
+    document.getElementById("studentID").textContent = STUDENT.studentID;
+    document.getElementById("courseName").textContent = STUDENT.course;
+    document.getElementById("instructorName").textContent = STUDENT.instructorName;
+    document.getElementById("majorName").textContent = STUDENT.major;
+    document.getElementById("date").textContent = STUDENT.date;
+
+    const simHour = getSimHour();
+    const now = new Date();
+    const hour = (simHour !== null) ? simHour : now.getHours();
+
+    let period, bgColor, textColor = "#111";
+
+    if (hour >= 6 && hour < 12) {
+      period = "Morning";
+      bgColor = COLOR_MORNING;
+    } else if (hour >= 12 && hour < 18) {
+      period = "Afternoon";
+      bgColor = COLOR_AFTERNOON;
+    } else if (hour >= 18 && hour < 21) {
+      period = "Evening";
+      bgColor = COLOR_EVENING;
+    } else {
+      period = "Night";
+      bgColor = COLOR_NIGHT;
+      textColor = TEXT_NIGHT;
+    }
+
+    document.body.style.backgroundColor = bgColor;
+    document.body.style.color = textColor;
+
+    // Legend swatches
+    document.getElementById("swMorning").style.background = COLOR_MORNING;
+    document.getElementById("swAfternoon").style.background = COLOR_AFTERNOON;
+    document.getElementById("swEvening").style.background = COLOR_EVENING;
+    document.getElementById("swNight").style.background = COLOR_NIGHT;
+
+    const hDisplay = (simHour !== null) ? `${hour} (simulated)` : `${hour}:00 (local time)`;
+    document.getElementById("greeting").textContent = `Good ${period}! Welcome to my dynamic webpage.`;
+    document.getElementById("timeInfo").innerHTML = `<p><strong>Current period:</strong> ${period} — <strong>Hour used:</strong> ${hDisplay}</p>`;
+
+    document.body.setAttribute("aria-label", `Page background set for ${period}. Current hour used: ${hDisplay}.`);
+  })();
+  </script>
+</body>
+</html>
